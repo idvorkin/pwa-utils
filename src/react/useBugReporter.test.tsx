@@ -7,42 +7,42 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BugReporterProvider, useBugReporter } from "./useBugReporter.js";
 
-// Mock the pwa-utils modules
+// Mock the pwa-utils modules (classes, because the provider calls them with `new`)
 vi.mock("../bug-reporter/index.js", () => ({
-	BugReporterService: vi.fn().mockImplementation(() => ({
-		shakeEnabled: false,
-		getMetadata: vi.fn(() => ({
+	BugReporterService: class {
+		shakeEnabled = false;
+		getMetadata = vi.fn(() => ({
 			platform: "MacIntel",
 			userAgent: "Mozilla/5.0 Chrome/120.0.0.0",
 			screenWidth: 1920,
 			screenHeight: 1080,
-		})),
-		getVersionInfo: vi.fn(() => ({
+		}));
+		getVersionInfo = vi.fn(() => ({
 			sha: "abc1234567890",
 			shaShort: "abc1234",
-		})),
-		submitReport: vi.fn(async () => {}),
-	})),
-	ShakeDetector: vi.fn().mockImplementation(() => ({
-		getState: vi.fn(() => ({ isSupported: true, isEnabled: false })),
-		setEnabled: vi.fn(),
-		onShake: vi.fn(() => () => {}),
-		onStateChange: vi.fn(() => () => {}),
-		requestPermission: vi.fn(async () => true),
-		dispose: vi.fn(),
-	})),
+		}));
+		submitReport = vi.fn(async () => {});
+	},
+	ShakeDetector: class {
+		getState = vi.fn(() => ({ isSupported: true, isEnabled: false }));
+		setEnabled = vi.fn();
+		onShake = vi.fn(() => () => {});
+		onStateChange = vi.fn(() => () => {});
+		requestPermission = vi.fn(async () => true);
+		dispose = vi.fn();
+	},
 }));
 
 vi.mock("../session-recorder/index.js", () => ({
-	SessionRecorder: vi.fn().mockImplementation(() => ({
-		start: vi.fn(),
-		getStats: vi.fn(() => ({
+	SessionRecorder: class {
+		start = vi.fn();
+		getStats = vi.fn(() => ({
 			duration: 120000, // 2 minutes
 			interactions: 42,
 			errors: 0,
-		})),
-		dispose: vi.fn(),
-	})),
+		}));
+		dispose = vi.fn();
+	},
 }));
 
 describe("BugReporterProvider", () => {
