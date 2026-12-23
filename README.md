@@ -86,10 +86,11 @@ versionCheck.onStateChange((state) => {
   }
 });
 
-// Manual check
+// Manual check (does nothing, and leaves lastCheckTime alone, without a service worker)
 await versionCheck.checkForUpdate();
 
-// Apply update (reloads page)
+// Apply update: sends { type: "SKIP_WAITING" } to the waiting worker, then reloads
+// the page once that worker is in control
 versionCheck.applyUpdate();
 
 // Cleanup
@@ -116,6 +117,7 @@ const bugReporter = new BugReporterService({
   repository: "owner/repo",
   shakeEnabledKey: "bug-reporter-shake",
   versionInfo: VERSION_INFO,
+  labels: ["bug"], // the default; should exist in the repo
 });
 
 // Capture screenshot (desktop only)

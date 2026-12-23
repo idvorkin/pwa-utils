@@ -19,6 +19,9 @@ import type {
 } from "./types.js";
 import { extractBrowser, formatDuration } from "./utils.js";
 
+// Module level, so the default is the same array on every render
+const DEFAULT_LABELS = ["bug"];
+
 const BugReporterContext = createContext<BugReporterContextType | null>(null);
 
 /**
@@ -43,12 +46,18 @@ const BugReporterContext = createContext<BugReporterContextType | null>(null);
 export function BugReporterProvider({
 	children,
 	repository,
-	labels = ["bug"],
+	labels = DEFAULT_LABELS,
 	versionInfo,
 	buildInfo,
 }: BugReporterProviderProps) {
-	// Initialize services
-	const services = useMemo(() => {
+	const bugReporter = useMemo(
+		() => new BugReporterService({ repository, versionInfo, labels }),
+		[repository, versionInfo, labels],
+	);
+
+	// Created once: a new recorder restarts the session, and a new shake
+	// detector loses the iOS motion permission.
+	const [{ sessionRecorder, shakeDetector }] = useState(() => {
 		const sessionRecorder = new SessionRecorder({
 			buildInfo: buildInfo || {
 				version: versionInfo?.shaShort || "dev",
@@ -56,27 +65,18 @@ export function BugReporterProvider({
 				time: versionInfo?.buildTimestamp || new Date().toISOString(),
 			},
 		});
-		sessionRecorder.start();
-
-		const bugReporter = new BugReporterService({
-			repository,
-			versionInfo,
-			labels,
-		});
-
 		const shakeDetector = new ShakeDetector({
 			threshold: 25,
 			cooldownMs: 2000,
 			enabled: bugReporter.shakeEnabled,
 		});
 
-		return { sessionRecorder, bugReporter, shakeDetector };
-	}, [repository, labels, versionInfo, buildInfo]);
+		return { sessionRecorder, shakeDetector };
+	});
 
-	const { sessionRecorder, bugReporter, shakeDetector } = services;
-
-	// Cleanup services on unmount
+	// Start here, not while rendering: StrictMode disposes once and mounts again
 	useEffect(() => {
+		sessionRecorder.start();
 		return () => {
 			sessionRecorder.dispose();
 			shakeDetector.dispose();

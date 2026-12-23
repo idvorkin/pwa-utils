@@ -12,7 +12,7 @@ export interface VersionCheckState {
     updateAvailable: boolean;
     /** Whether currently checking for updates */
     isChecking: boolean;
-    /** Last time an update check was performed */
+    /** Last time an update check really ran */
     lastCheckTime: Date | null;
     /** Whether a service worker is registered */
     serviceWorkerAvailable: boolean;
@@ -32,11 +32,16 @@ export interface IVersionCheckService {
 export interface ServiceWorkerAdapter {
     /** Get the current service worker registration */
     getRegistration(): ServiceWorkerRegistration | null;
+    /**
+     * Wait for the registration; null when there is none to check.
+     * Optional: without it, every update() counts as a check.
+     */
+    whenReady?(): Promise<ServiceWorkerRegistration | null>;
     /** Update the service worker */
     update(): Promise<void>;
-    /** Skip waiting and activate new service worker */
+    /** Activate the waiting service worker, then reload the page */
     skipWaiting(): void;
-    /** Register callback for when update is available */
+    /** Register callback for when update is available, or already is */
     onUpdateAvailable(callback: () => void): () => void;
 }
 //# sourceMappingURL=types.d.ts.map
