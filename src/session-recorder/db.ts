@@ -48,7 +48,7 @@ export async function saveSessionToDB(
 	try {
 		const db = await openSessionDB(config);
 
-		return new Promise((resolve, reject) => {
+		return await new Promise((resolve, reject) => {
 			const transaction = db.transaction([config.storeName], "readwrite");
 
 			transaction.onerror = () => {
@@ -84,7 +84,7 @@ export async function pruneOldSessions(config: SessionDB): Promise<void> {
 	try {
 		const db = await openSessionDB(config);
 
-		return new Promise((resolve, reject) => {
+		return await new Promise((resolve, reject) => {
 			const transaction = db.transaction([config.storeName], "readwrite");
 
 			transaction.onerror = () => {
@@ -134,7 +134,7 @@ export async function getPersistedSessions(
 	try {
 		const db = await openSessionDB(config);
 
-		return new Promise((resolve, reject) => {
+		return await new Promise((resolve, reject) => {
 			const transaction = db.transaction([config.storeName], "readonly");
 
 			transaction.onerror = () => {
@@ -173,7 +173,7 @@ export async function clearPersistedSessions(config: SessionDB): Promise<void> {
 	try {
 		const db = await openSessionDB(config);
 
-		return new Promise((resolve, reject) => {
+		return await new Promise((resolve, reject) => {
 			const transaction = db.transaction([config.storeName], "readwrite");
 
 			transaction.onerror = () => {

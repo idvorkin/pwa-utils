@@ -30,7 +30,7 @@ export function openSessionDB(config) {
 export async function saveSessionToDB(config, recording) {
     try {
         const db = await openSessionDB(config);
-        return new Promise((resolve, reject) => {
+        return await new Promise((resolve, reject) => {
             const transaction = db.transaction([config.storeName], "readwrite");
             transaction.onerror = () => {
                 db.close();
@@ -60,7 +60,7 @@ export async function saveSessionToDB(config, recording) {
 export async function pruneOldSessions(config) {
     try {
         const db = await openSessionDB(config);
-        return new Promise((resolve, reject) => {
+        return await new Promise((resolve, reject) => {
             const transaction = db.transaction([config.storeName], "readwrite");
             transaction.onerror = () => {
                 db.close();
@@ -103,7 +103,7 @@ export async function pruneOldSessions(config) {
 export async function getPersistedSessions(config) {
     try {
         const db = await openSessionDB(config);
-        return new Promise((resolve, reject) => {
+        return await new Promise((resolve, reject) => {
             const transaction = db.transaction([config.storeName], "readonly");
             transaction.onerror = () => {
                 db.close();
@@ -136,7 +136,7 @@ export async function getPersistedSessions(config) {
 export async function clearPersistedSessions(config) {
     try {
         const db = await openSessionDB(config);
-        return new Promise((resolve, reject) => {
+        return await new Promise((resolve, reject) => {
             const transaction = db.transaction([config.storeName], "readwrite");
             transaction.onerror = () => {
                 db.close();

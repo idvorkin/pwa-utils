@@ -7,48 +7,89 @@
 import { DeviceService } from "../device-service";
 const DEFAULT_STORAGE_KEY = "pwa-last-update-check";
 const DEFAULT_CHECK_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
+// `serviceWorker.ready` never settles on a page without a worker, so stop waiting.
+const READY_TIMEOUT_MS = 10000;
+// Reload anyway if the new worker has not taken control of the page by then.
+const TAKEOVER_TIMEOUT_MS = 3000;
 /**
  * Default service worker adapter that uses the browser's ServiceWorker API
  */
 export function createBrowserServiceWorkerAdapter() {
     let registration = null;
     let updateCallback = null;
-    // Register for service worker
+    let ready = null;
+    let reloadPending = false;
+    // Without a controller this is a first install, not an update.
+    const isUpdateWaiting = () => Boolean(registration?.waiting && navigator.serviceWorker.controller);
+    const onWorkerStateChange = (event) => {
+        const worker = event.target;
+        if (worker.state === "installed" && navigator.serviceWorker.controller) {
+            // New service worker is installed and waiting
+            updateCallback?.();
+        }
+    };
     if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
-        navigator.serviceWorker.ready.then((reg) => {
+        ready = navigator.serviceWorker.ready.then((reg) => {
             registration = reg;
-            // Listen for new service worker waiting
-            reg.addEventListener("updatefound", () => {
-                const newWorker = reg.installing;
-                if (newWorker) {
-                    newWorker.addEventListener("statechange", () => {
-                        if (newWorker.state === "installed" &&
-                            navigator.serviceWorker.controller) {
-                            // New service worker is installed and waiting
-                            updateCallback?.();
-                        }
-                    });
-                }
-            });
+            const trackInstalling = () => reg.installing?.addEventListener("statechange", onWorkerStateChange);
+            reg.addEventListener("updatefound", trackInstalling);
+            // `updatefound` does not fire again for a worker found before now
+            trackInstalling();
+            if (isUpdateWaiting()) {
+                updateCallback?.();
+            }
+            return reg;
         });
+    }
+    async function whenReady() {
+        if (registration || !ready)
+            return registration;
+        let timer;
+        const timeout = new Promise((resolve) => {
+            timer = setTimeout(() => resolve(null), READY_TIMEOUT_MS);
+        });
+        try {
+            return await Promise.race([ready, timeout]);
+        }
+        finally {
+            clearTimeout(timer);
+        }
     }
     return {
         getRegistration() {
             return registration;
         },
+        whenReady,
         async update() {
-            if (registration) {
-                await registration.update();
-            }
+            const reg = await whenReady();
+            await reg?.update();
         },
         skipWaiting() {
-            if (registration?.waiting) {
-                registration.waiting.postMessage({ type: "SKIP_WAITING" });
+            if (reloadPending)
+                return;
+            const waiting = registration?.waiting;
+            if (!waiting) {
+                window.location.reload();
+                return;
             }
-            window.location.reload();
+            // Reloading before the new worker is in control can load the old version
+            const container = navigator.serviceWorker;
+            const reload = () => {
+                clearTimeout(timer);
+                container.removeEventListener("controllerchange", reload);
+                reloadPending = false;
+                window.location.reload();
+            };
+            reloadPending = true;
+            const timer = setTimeout(reload, TAKEOVER_TIMEOUT_MS);
+            container.addEventListener("controllerchange", reload);
+            waiting.postMessage({ type: "SKIP_WAITING" });
         },
         onUpdateAvailable(callback) {
             updateCallback = callback;
+            if (isUpdateWaiting()) {
+                callback();
+            }
             return () => {
                 updateCallback = null;
             };
@@ -122,6 +163,11 @@ export class VersionCheckService {
             return;
         this.updateState({ isChecking: true });
         try {
+            if (this.swAdapter.whenReady && !(await this.swAdapter.whenReady())) {
+                // Nothing to check, so leave the last check time alone
+                this.updateState({ serviceWorkerAvailable: false });
+                return;
+            }
             await this.swAdapter.update();
             const now = new Date();
             this.deviceService.setStorageItem(this.config.storageKey, now.toISOString());

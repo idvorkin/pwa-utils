@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	clearPersistedSessions,
 	getPersistedSessions,
@@ -173,6 +173,36 @@ describe("IndexedDB operations", () => {
 
 			const sessions = await getPersistedSessions(TEST_CONFIG);
 			expect(sessions).toHaveLength(2);
+		});
+	});
+
+	describe("when IndexedDB fails", () => {
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it.each([
+			[
+				"saveSessionToDB",
+				() => saveSessionToDB(TEST_CONFIG, createMockRecording()),
+				undefined,
+			],
+			["pruneOldSessions", () => pruneOldSessions(TEST_CONFIG), undefined],
+			["getPersistedSessions", () => getPersistedSessions(TEST_CONFIG), []],
+			[
+				"clearPersistedSessions",
+				() => clearPersistedSessions(TEST_CONFIG),
+				undefined,
+			],
+		])("%s warns instead of rejecting", async (_, run, expected) => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementation(() => {
+				throw new Error("storage is broken");
+			});
+
+			await expect(run()).resolves.toEqual(expected);
+
+			expect(warn).toHaveBeenCalledTimes(1);
 		});
 	});
 });
