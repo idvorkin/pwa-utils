@@ -29,7 +29,7 @@ export declare function createScreenshotCapture(): ScreenshotCapture;
  * Data URLs can be hundreds of KB which exceeds browser URL limits (~2000-8000 chars).
  * Screenshots should be uploaded separately and linked, or pasted manually.
  */
-export declare function buildGitHubIssueUrl(repository: string, data: BugReportData, metadata?: Record<string, unknown>): string;
+export declare function buildGitHubIssueUrl(repository: string, data: BugReportData, metadata?: Record<string, unknown>, labels?: string[]): string;
 /**
  * Open a bug report in a new GitHub issue
  */

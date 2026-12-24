@@ -143,6 +143,7 @@ export function buildGitHubIssueUrl(
 	repository: string,
 	data: BugReportData,
 	metadata?: Record<string, unknown>,
+	labels: string[] = [],
 ): string {
 	const title = encodeURIComponent(data.title || "Bug Report");
 
@@ -167,7 +168,10 @@ export function buildGitHubIssueUrl(
 	}
 
 	const encodedBody = encodeURIComponent(body);
-	const url = `https://github.com/${repository}/issues/new?title=${title}&body=${encodedBody}`;
+	let url = `https://github.com/${repository}/issues/new?title=${title}&body=${encodedBody}`;
+	if (labels.length > 0) {
+		url += `&labels=${encodeURIComponent(labels.join(","))}`;
+	}
 
 	// Warn if URL is approaching limits
 	if (url.length > MAX_URL_LENGTH) {
@@ -303,6 +307,11 @@ export class BugReporterService {
 			data.includeMetadata !== false
 				? { ...this.getMetadata(), ...data.metadata }
 				: data.metadata;
-		return buildGitHubIssueUrl(this.config.repository, data, metadata);
+		return buildGitHubIssueUrl(
+			this.config.repository,
+			data,
+			metadata,
+			this.config.labels,
+		);
 	}
 }

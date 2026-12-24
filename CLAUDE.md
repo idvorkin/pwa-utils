@@ -12,7 +12,7 @@ just build      # Build the library
 
 ## Architecture
 
-This library follows the **Humble Object** pattern for testability. Browser APIs are abstracted through `DeviceService`, allowing all modules to be fully tested without browser dependencies.
+This library follows the **Humble Object** pattern for testability. The version check and the bug reporter reach browser APIs through `DeviceService`, so tests can pass a mock. The session recorder, shake detector and sync log use the browser directly and are tested with jsdom and fake-indexeddb.
 
 ### Modules
 
@@ -23,6 +23,7 @@ This library follows the **Humble Object** pattern for testability. Browser APIs
 | `version-check`    | Service worker update detection and management                      |
 | `bug-reporter`     | GitHub issue creation + shake detection for mobile                  |
 | `sync-log`         | Debug logging service for sync operations                           |
+| `react`            | React provider and hooks, imported from `/react` only               |
 
 ## Testing
 

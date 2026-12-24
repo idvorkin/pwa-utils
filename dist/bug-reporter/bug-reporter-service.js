@@ -109,7 +109,7 @@ const MAX_URL_LENGTH = 8000;
  * Data URLs can be hundreds of KB which exceeds browser URL limits (~2000-8000 chars).
  * Screenshots should be uploaded separately and linked, or pasted manually.
  */
-export function buildGitHubIssueUrl(repository, data, metadata) {
+export function buildGitHubIssueUrl(repository, data, metadata, labels = []) {
     const title = encodeURIComponent(data.title || "Bug Report");
     // Build body with description and metadata
     let body = data.description || "";
@@ -130,7 +130,10 @@ export function buildGitHubIssueUrl(repository, data, metadata) {
         body += "\n\n**Screenshot:** _(paste from clipboard or upload separately)_";
     }
     const encodedBody = encodeURIComponent(body);
-    const url = `https://github.com/${repository}/issues/new?title=${title}&body=${encodedBody}`;
+    let url = `https://github.com/${repository}/issues/new?title=${title}&body=${encodedBody}`;
+    if (labels.length > 0) {
+        url += `&labels=${encodeURIComponent(labels.join(","))}`;
+    }
     // Warn if URL is approaching limits
     if (url.length > MAX_URL_LENGTH) {
         console.warn(`Bug report URL length (${url.length}) exceeds recommended limit. Some content may be truncated.`);
@@ -224,7 +227,7 @@ export class BugReporterService {
         const metadata = data.includeMetadata !== false
             ? { ...this.getMetadata(), ...data.metadata }
             : data.metadata;
-        return buildGitHubIssueUrl(this.config.repository, data, metadata);
+        return buildGitHubIssueUrl(this.config.repository, data, metadata, this.config.labels);
     }
 }
 //# sourceMappingURL=bug-reporter-service.js.map

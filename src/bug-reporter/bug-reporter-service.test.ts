@@ -234,6 +234,47 @@ describe("BugReporterService", () => {
 		expect(service.isMobile).toBe(true);
 	});
 
+	describe("labels", () => {
+		function labelsIn(url: string): string | null {
+			return new URL(url).searchParams.get("labels");
+		}
+		const report = { title: "Bug", description: "Desc" };
+
+		it("puts the configured labels in the issue URL", () => {
+			const service = new BugReporterService(
+				{ repository: "test/repo", labels: ["bug", "user reported & new"] },
+				createMockDeviceService(),
+			);
+
+			expect(labelsIn(service.buildIssueUrl(report))).toBe(
+				"bug,user reported & new",
+			);
+		});
+
+		it("submits with the configured labels", async () => {
+			const open = vi.spyOn(window, "open").mockReturnValue(null);
+			const service = new BugReporterService(
+				{ repository: "test/repo", labels: ["feedback"] },
+				createMockDeviceService(),
+			);
+
+			await service.submitReport(report);
+
+			expect(labelsIn(String(open.mock.calls[0][0]))).toBe("feedback");
+			open.mockRestore();
+		});
+
+		it("adds no labels parameter when there are none", () => {
+			const service = new BugReporterService(
+				{ repository: "test/repo", labels: [] },
+				createMockDeviceService(),
+			);
+
+			expect(labelsIn(service.buildIssueUrl(report))).toBeNull();
+			expect(labelsIn(buildGitHubIssueUrl("test/repo", report))).toBeNull();
+		});
+	});
+
 	describe("version info", () => {
 		const mockVersionInfo = {
 			sha: "abc123def456",

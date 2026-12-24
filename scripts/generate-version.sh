@@ -23,7 +23,7 @@
 #
 # IN YOUR CODE:
 #   import { VERSION_INFO } from "./generated_version";
-#   import { BugReporterService } from "@anthropic/pwa-utils";
+#   import { BugReporterService } from "@idvorkin/pwa-utils";
 #
 #   const bugReporter = new BugReporterService({
 #     repository: "owner/repo",
