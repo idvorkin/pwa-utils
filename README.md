@@ -19,7 +19,7 @@ npm run build
 
 ### Device Service
 
-A "humble object" that abstracts browser APIs for testability. All other modules use this for browser interactions.
+A "humble object" that abstracts browser APIs for testability. The version check and the bug reporter read storage, navigator and screen details through it. The session recorder, shake detector and sync log use the browser directly.
 
 ```typescript
 import { DeviceService, createMockDeviceService } from "@idvorkin/pwa-utils";
@@ -49,6 +49,7 @@ const recorder = new SessionRecorder({
   maxInteractions: 500,
   autoSaveIntervalMs: 5000,
 });
+recorder.start(); // nothing is captured or saved automatically before this
 
 // Record app events
 const recordEvent = createRecordAppEvent(recorder);
@@ -60,8 +61,7 @@ const recording = recorder.getRecording();
 const blob = recorder.getRecordingAsBlob();
 
 // Retrieve persisted sessions (survives page reload)
-import { getPersistedSessions } from "@idvorkin/pwa-utils";
-const sessions = await getPersistedSessions();
+const sessions = await recorder.getPersistedSessions();
 ```
 
 ### Version Check
@@ -130,7 +130,7 @@ await bugReporter.submitReport({
   title: "Bug: Something went wrong",
   description: "Steps to reproduce...",
   includeMetadata: true,
-  screenshot,
+  screenshot: screenshot ?? undefined, // null when unsupported or cancelled
 });
 
 // Get version info programmatically
@@ -177,7 +177,7 @@ const logs = await syncLog.getLogs();
 // Export for debugging
 const json = await syncLog.exportLogs();
 
-// Clear old logs
+// Clear all logs
 await syncLog.clearAll();
 ```
 
@@ -268,7 +268,7 @@ mockShake.simulateShake(); // Triggers shake callback
 
 // Mock sync log (in-memory)
 const mockLog = createMockSyncLogService();
-await mockLog.addLog("test", "info", "Test message");
+await mockLog.addLog("custom", "info", "Test message");
 ```
 
 ## Development
@@ -295,7 +295,7 @@ just typecheck
 The library supports both main entry and direct module imports:
 
 ```typescript
-// Main entry (all modules)
+// Main entry (every module except react)
 import {
   SessionRecorder,
   DeviceService,
@@ -308,6 +308,13 @@ import { DeviceService } from "@idvorkin/pwa-utils/device-service";
 import { VersionCheckService } from "@idvorkin/pwa-utils/version-check";
 import { BugReporterService } from "@idvorkin/pwa-utils/bug-reporter";
 import { SyncLogService } from "@idvorkin/pwa-utils/sync-log";
+
+// React provider and hooks (only from this path)
+import {
+  BugReporterProvider,
+  useBugReporter,
+  useVersionCheck,
+} from "@idvorkin/pwa-utils/react";
 ```
 
 ## License
